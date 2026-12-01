@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetHarbor | System Monitoring</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#18243a;--muted:#718096;--blue:#315efb;--teal:#0f9d8a;--red:#d94b5b;--line:#e7ecf3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+header{background:#14233d;color:#fff;padding:24px max(22px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:18px}
+header h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:#b9c7dc}.status{font-size:12px;color:#d9e5ff}
+main{max-width:1180px;margin:26px auto;padding:0 20px 40px}.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;color:var(--muted)}
+h2{font-size:17px;margin:28px 0 14px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 4px 16px #1b31500a}
+.metric-label{color:var(--muted);font-size:12px}.metric{font-size:27px;font-weight:700;margin:7px 0 2px;letter-spacing:-.5px}.sub{font-size:11px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel h3{font-size:14px;margin:0 0 14px}.chart{width:100%;height:210px}.chart canvas{width:100%;height:100%}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.pill{padding:3px 8px;border-radius:20px;font-size:11px;background:#e7f7f3;color:#087d6d}.bad{background:#fff0f1;color:#c33343}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}@media(max-width:480px){header{align-items:flex-start;flex-direction:column}.grid{gap:9px}.card{padding:13px}.metric{font-size:22px}}
+</style></head>
+<body>
+<header><div><h1>FleetHarbor Monitoring</h1><p>Knowledge Base &amp; LLM performance control panel</p></div><div class="status">● <span id="connection">Connecting…</span><br>Auto-refresh: 10 seconds</div></header>
+<main>
+<div class="topline"><span>Live system overview</span><span id="updated">Waiting for first update…</span></div>
+<h2>Knowledge Base Monitoring</h2>
+<div class="grid">
+<div class="card"><div class="metric-label">Knowledge documents</div><div class="metric" id="documents">—</div><div class="sub">Files available to the project</div></div>
+<div class="card"><div class="metric-label">Stored chunks</div><div class="metric" id="chunks">—</div><div class="sub" id="vectorStatus">Vector store status</div></div>
+<div class="card"><div class="metric-label">Shipment records</div><div class="metric" id="shipments">—</div><div class="sub">Operational shipment data</div></div>
+<div class="card"><div class="metric-label">Average retrieval time</div><div class="metric" id="retrievalTime">—</div><div class="sub">Milliseconds per retrieval</div></div>
+</div>
+<div class="two" style="margin-top:14px">
+<div class="panel"><h3>Knowledge retrieval outcomes</h3><div class="chart"><canvas id="kbChart"></canvas></div></div>
+<div class="panel"><h3>Retrieval activity</h3><div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px">
+<div><div class="metric" id="kbTotal">0</div><div class="sub">Total</div></div><div><div class="metric" id="kbSuccess">0</div><div class="sub">Successful</div></div><div><div class="metric" id="kbFailed">0</div><div class="sub">Failed</div></div></div></div>
+</div>
+<h2>LLM Monitoring</h2>
+<div class="grid">
+<div class="card"><div class="metric-label">Model name</div><div class="metric" style="font-size:17px" id="model">—</div><div class="sub">Configured Groq model</div></div>
+<div class="card"><div class="metric-label">Total requests</div><div class="metric" id="requests">—</div><div class="sub" id="requestStatus">Success / failed</div></div>
+<div class="card"><div class="metric-label">Total tokens</div><div class="metric" id="tokens">—</div><div class="sub" id="tokenSplit">Prompt + completion</div></div>
+<div class="card"><div class="metric-label">Average response time</div><div class="metric" id="responseTime">—</div><div class="sub">Milliseconds per request</div></div>
+</div>
+<div class="two" style="margin-top:14px">
+<div class="panel"><h3>LLM request outcomes</h3><div class="chart"><canvas id="llmChart"></canvas></div></div>
+<div class="panel"><h3>Recent LLM requests</h3><div style="overflow:auto"><table><thead><tr><th>Time</th><th>Status</th><th>Duration</th><th>Tokens</th></tr></thead><tbody id="llmRecent"><tr><td colspan="4">No activity yet</td></tr></tbody></table></div></div>
+</div>
+<div class="panel" style="margin-top:14px"><h3>Recent Knowledge Base retrievals</h3><div style="overflow:auto"><table><thead><tr><th>Time</th><th>Status</th><th>Duration</th><th>Details</th></tr></thead><tbody id="kbRecent"><tr><td colspan="4">No activity yet</td></tr></tbody></table></div></div>
+</main><footer>Monitoring values are collected from actual application requests. Token values depend on Groq usage metadata availability.</footer>
+<script>
+const $=id=>document.getElementById(id), fmt=n=>Number(n||0).toLocaleString();
+function draw(id,ok,bad){const c=$(id),ctx=c.getContext('2d'),w=c.width=c.clientWidth*devicePixelRatio,h=c.height=c.clientHeight*devicePixelRatio;ctx.clearRect(0,0,w,h);const total=ok+bad||1;const cx=w/2,cy=h/2,r=Math.min(w,h)*.34;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='#e7ecf3';ctx.lineWidth=Math.max(16,r*.34);ctx.stroke();let a=-Math.PI/2;[[ok,'#0f9d8a'],[bad,'#d94b5b']].forEach(([v,color])=>{const end=a+v/total*Math.PI*2;ctx.beginPath();ctx.arc(cx,cy,r,a,end);ctx.strokeStyle=color;ctx.lineWidth=Math.max(16,r*.34);ctx.stroke();a=end});ctx.textAlign='center';ctx.fillStyle='#18243a';ctx.font=`bold ${Math.max(16,r*.35)}px Arial`;ctx.fillText(fmt(ok+bad),cx,cy+5);ctx.fillStyle='#718096';ctx.font=`${Math.max(10,r*.16)}px Arial`;ctx.fillText('requests',cx,cy+22);ctx.font=`${Math.max(11,r*.17)}px Arial`;ctx.textAlign='left';ctx.fillStyle='#0f9d8a';ctx.fillText('● Success '+fmt(ok),12*devicePixelRatio,h-12*devicePixelRatio);ctx.fillStyle='#d94b5b';ctx.textAlign='right';ctx.fillText('● Failed '+fmt(bad),w-12*devicePixelRatio,h-12*devicePixelRatio)}
+function time(v){try{return new Date(v).toLocaleTimeString()}catch{return '—'}}
+function rows(items,kind){if(!items?.length)return '<tr><td colspan="4">No activity recorded yet</td></tr>';return items.slice(0,8).map(x=>`<tr><td>${time(x.time)}</td><td><span class="pill ${x.success?'':'bad'}">${x.success?'Success':'Failed'}</span></td><td>${fmt(x.duration_ms)} ms</td><td>${kind==='llm'?fmt(x.tokens):String(x.detail||'—').replace(/[<>]/g,'')}</td></tr>`).join('')}
+async function refresh(){try{const r=await fetch('/api/monitoring',{cache:'no-store'});if(!r.ok)throw Error('API '+r.status);const d=await r.json(),k=d.knowledge_base,l=d.llm;
+$('connection').textContent='Connected';$('updated').textContent='Last updated: '+new Date(d.updated_at).toLocaleTimeString();
+$('documents').textContent=fmt(k.documents);$('chunks').textContent=fmt(k.stored_chunks);$('shipments').textContent=fmt(k.shipment_records);$('retrievalTime').textContent=fmt(k.average_retrieval_ms)+' ms';$('vectorStatus').textContent='Vector store: '+k.vector_store_status;
+$('kbTotal').textContent=fmt(k.total_retrievals);$('kbSuccess').textContent=fmt(k.successful_retrievals);$('kbFailed').textContent=fmt(k.failed_retrievals);draw('kbChart',k.successful_retrievals,k.failed_retrievals);
+$('model').textContent=l.model||'Not configured';$('requests').textContent=fmt(l.total_requests);$('requestStatus').textContent=fmt(l.successful_requests)+' successful · '+fmt(l.failed_requests)+' failed';$('tokens').textContent=fmt(l.total_tokens);$('tokenSplit').textContent=fmt(l.prompt_tokens)+' prompt · '+fmt(l.completion_tokens)+' completion';$('responseTime').textContent=fmt(l.average_response_ms)+' ms';draw('llmChart',l.successful_requests,l.failed_requests);
+$('kbRecent').innerHTML=rows(k.recent,'kb');$('llmRecent').innerHTML=rows(l.recent,'llm');
+}catch(e){$('connection').textContent='API unavailable';console.error(e)}}
+refresh();setInterval(refresh,10000);let _rt;window.addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(refresh,200)});
+</script></body></html>

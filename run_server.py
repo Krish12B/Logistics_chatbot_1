@@ -1,14 +1,12 @@
-"""Launch the NexusFreight / FleetHarbor Logistics AI Chatbot FastAPI web server."""
-from __future__ import annotations
-
+"""Convenience runner for the FleetHarbor Logistics FastAPI server."""
 import sys
 from pathlib import Path
+import uvicorn
 
-SRC_DIR = Path(__file__).resolve().parent / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
-from logistics_chatbot.main import serve  # noqa: E402
+_ROOT = Path(__file__).resolve().parent
+_SRC = _ROOT / "src"
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
 
 if __name__ == "__main__":
-    serve(host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("api.main:app", host="127.0.0.1", port=8000, reload=True)

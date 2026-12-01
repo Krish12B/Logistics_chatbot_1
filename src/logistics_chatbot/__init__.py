@@ -1,4 +1,7 @@
-"""NexusFreight / FleetHarbor Enterprise Logistics AI Chatbot package."""
-__version__ = "2.0.0"
+"""FleetHarbor Logistics AI Chatbot package.
 
-__all__ = ["__version__"]
+Integrates ChromaDB, Supabase PostgreSQL with pgvector, and Groq LLM.
+"""
+__version__ = "1.0.0"
+
+from logistics_chatbot.chatbot.chatbot import chat
